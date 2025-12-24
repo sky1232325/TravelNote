@@ -1,0 +1,23 @@
+{
+  "src": [
+    "pages/WelcomePage",
+    "pages/LoginPage",
+    "pages/RegisterPage",
+    "pages/MainPage",
+    "pages/SearchPage",
+    "pages/ProfilePage",
+    "pages/PublishStrategyPage",
+    "pages/ProvinceListPage",
+    "pages/CityListPage",
+    "pages/CityDetailPage",
+    "pages/StrategyDetailPage",
+    "pages/StrategyEditPage",
+    "pages/PhotoUploadPage",
+    "pages/PhotoViewPage",
+    "pages/FootPrintPage",
+    "pages/MyStrategiesPage",
+    "pages/MyLikesPage",
+    "pages/MyCollectsPage",
+    "pages/SettingsPage"
+  ]
+}
