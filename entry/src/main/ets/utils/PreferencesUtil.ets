@@ -23,6 +23,7 @@ export class PreferencesUtil {
   private readonly KEY_CURRENT_USER_ID = 'currentUserId'
   private readonly KEY_CURRENT_USERNAME = 'currentUsername'
   private readonly KEY_HAS_INSERTED_DATA = 'hasInsertedData'
+  private readonly KEY_HAS_DEMO_DATA = 'hasDemoData'
   private readonly KEY_REMEMBER_PASSWORD = 'rememberPassword'
 
   private constructor() {}
@@ -156,6 +157,39 @@ export class PreferencesUtil {
       return await this.preferences.get(this.KEY_HAS_INSERTED_DATA, false) as boolean
     } catch (err) {
       console.error('获取数据初始化标识失败:', err)
+      return false
+    }
+  }
+
+  /**
+   * 保存示例数据初始化标识
+   */
+  async saveDemoDataInsertedFlag(inserted: boolean): Promise<void> {
+    if (!this.preferences) {
+      throw new Error('Preferences未初始化')
+    }
+
+    try {
+      await this.preferences.put(this.KEY_HAS_DEMO_DATA, inserted)
+      await this.preferences.flush()
+    } catch (err) {
+      console.error('保存示例数据初始化标识失败:', err)
+      throw new Error('保存示例数据初始化标识失败')
+    }
+  }
+
+  /**
+   * 获取示例数据初始化标识
+   */
+  async getDemoDataInsertedFlag(): Promise<boolean> {
+    if (!this.preferences) {
+      throw new Error('Preferences未初始化')
+    }
+
+    try {
+      return await this.preferences.get(this.KEY_HAS_DEMO_DATA, false) as boolean
+    } catch (err) {
+      console.error('获取示例数据初始化标识失败:', err)
       return false
     }
   }

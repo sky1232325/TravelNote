@@ -60,6 +60,11 @@ export class AmapService {
     city: string = '',
     types: string = ApiConfig.POI_TYPE_SCENIC
   ): Promise<POI[]> {
+    if (!ApiConfig.AMAP_KEY || ApiConfig.AMAP_KEY.trim() === '') {
+      console.warn('⚠️ 高德API Key未配置');
+      return [];
+    }
+
     const url = `${AmapService.BASE_URL}/place/text?` +
       `key=${ApiConfig.AMAP_KEY}&` +
       `keywords=${encodeURIComponent(keywords)}&` +
@@ -107,6 +112,11 @@ export class AmapService {
    * @returns Promise<POI | null>
    */
   static async getPOIDetail(poiId: string): Promise<POI | null> {
+    if (!ApiConfig.AMAP_KEY || ApiConfig.AMAP_KEY.trim() === '') {
+      console.warn('⚠️ 高德API Key未配置');
+      return null;
+    }
+
     const url = `${AmapService.BASE_URL}/place/detail?` +
       `key=${ApiConfig.AMAP_KEY}&` +
       `id=${poiId}`;
@@ -205,10 +215,11 @@ export class AmapService {
     try {
       // 解析经纬度
       const locParts = data.location.split(',');
-      const location = new Location(
-        parseFloat(locParts[1] || '0'),
-        parseFloat(locParts[0] || '0')
-      );
+      const lat = parseFloat(locParts[1] || '0');
+      const lng = parseFloat(locParts[0] || '0');
+      const safeLat = Number.isFinite(lat) ? lat : 0;
+      const safeLng = Number.isFinite(lng) ? lng : 0;
+      const location = new Location(safeLat, safeLng);
 
       // 解析图片列表
       const photos: string[] = [];

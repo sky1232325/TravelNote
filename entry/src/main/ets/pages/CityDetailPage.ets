@@ -31,6 +31,9 @@ struct CityDetailPage {
     this.cityId = params['cityId'] as string
     this.cityName = params['cityName'] as string
 
+    console.info('=== CityDetailPage 初始化 ===')
+    console.info('接收到的参数 - cityId:', this.cityId, ', cityName:', this.cityName)
+
     // 获取当前用户ID
     const loginState = await PreferencesUtil.getLoginState()
     this.currentUserId = loginState.userId
@@ -41,7 +44,10 @@ struct CityDetailPage {
 
   async loadCityData() {
     try {
+      console.info('CityDetailPage: 开始加载城市数据, cityId:', this.cityId)
       this.city = await RdbUtil.queryCityById(this.cityId)
+      console.info('CityDetailPage: 查询到城市:', this.city?.cityName, ', ID:', this.city?.cityId)
+      
       await this.loadStrategies()
       await this.loadPhotos()
     } catch (err) {
@@ -51,7 +57,14 @@ struct CityDetailPage {
 
   async loadStrategies() {
     try {
+      console.info('CityDetailPage: 开始查询攻略, cityId:', this.cityId)
       this.strategies = await RdbUtil.queryStrategiesByCityId(this.cityId)
+      console.info('CityDetailPage: 查询到攻略数量:', this.strategies.length)
+      
+      // 输出每个攻略的详细信息
+      this.strategies.forEach((s, index) => {
+        console.info(`  攻略${index + 1}: ${s.title} (cityId: ${s.cityId})`)
+      })
     } catch (err) {
       console.error('加载攻略失败:', err)
     }
@@ -59,7 +72,14 @@ struct CityDetailPage {
 
   async loadPhotos() {
     try {
+      console.info('CityDetailPage: 开始查询照片, cityId:', this.cityId)
       this.photos = await RdbUtil.queryPhotosByCityId(this.cityId)
+      console.info('CityDetailPage: 查询到照片数量:', this.photos.length)
+      
+      // 输出每个照片的详细信息
+      this.photos.forEach((p, index) => {
+        console.info(`  照片${index + 1}: ${p.description} (cityId: ${p.cityId})`)
+      })
     } catch (err) {
       console.error('加载图片失败:', err)
     }

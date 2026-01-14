@@ -1,8 +1,7 @@
 import { POI } from '../models/POI'
-import { AmapService } from '../services/AmapService'
+import DataSourceManager from '../services/DataSourceManager'
 import router from '@ohos.router'
 import PreferencesUtil from '../utils/PreferencesUtil'
-import { ApiConfig } from '../config/ApiConfig'
 
 /**
  * POI 详情页
@@ -20,7 +19,7 @@ struct POIDetailPage {
     this.poiId = params['poiId'] as string
     this.loading = true
     try {
-      this.poi = await AmapService.getPOIDetail(this.poiId)
+      this.poi = await DataSourceManager.getPOIDetail(this.poiId)
       // 检查是否已收藏
       try {
         this.isFavorite = await PreferencesUtil.isFavoritePOI(this.poiId)
@@ -126,30 +125,29 @@ struct POIDetailPage {
           }
           // 地图展示
           if (this.poi && this.poi.location) {
-            let loc = this.poi.location.split(',')
-            let lng = loc[0] || ''
-            let lat = loc[1] || ''
-            // 使用 ApiConfig 中的 key，大小参数按屏幕适配
-            let staticMapUrl = `https://restapi.amap.com/v3/staticmap?location=${lng},${lat}&zoom=15&size=600*300&markers=mid,,A:${lng},${lat}&key=${ApiConfig.AMAP_KEY}`
-            Image(staticMapUrl)
-              .width('100%')
-              .height(180)
-              .margin({ top: 16, bottom: 8 })
-              .borderRadius(8)
-              .objectFit(ImageFit.Cover)
-            Button('导航到此地')
-              .fontSize(16)
-              .fontColor(Color.White)
-              .backgroundColor('#4A90E2')
-              .width('100%')
-              .height(44)
-              .borderRadius(8)
-              .onClick(() => {
-                // 跳转高德地图App
-                let url = `androidamap://route?sourceApplication=TravelNote&dlat=${lat}&dlon=${lng}&dname=${this.poi?.name}&dev=0&t=0`;
-                router.pushUrl({ url })
-              })
-              .margin({ top: 8 })
+            const lat = this.poi.location.lat
+            const lng = this.poi.location.lng
+            const hasCoord = typeof lat === 'number' && typeof lng === 'number' && (lat !== 0 || lng !== 0)
+
+            Column() {
+              Text('位置信息')
+                .fontSize(16)
+                .fontWeight(FontWeight.Bold)
+                .fontColor('#333')
+                .margin({ bottom: 6 })
+
+              if (hasCoord) {
+                Text(`纬度: ${lat.toFixed(4)}  经度: ${lng.toFixed(4)}`)
+                  .fontSize(14)
+                  .fontColor('#666')
+              } else {
+                Text('暂无地理位置数据，使用本地内容展示。')
+                  .fontSize(14)
+                  .fontColor('#999')
+              }
+            }
+            .width('100%')
+            .padding({ top: 12, bottom: 12 })
           }
         }.width('100%').padding(16)
       } else {

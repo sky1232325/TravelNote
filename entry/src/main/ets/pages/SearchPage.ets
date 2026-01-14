@@ -4,7 +4,6 @@ import { Province } from '../models/Province'
 import { City } from '../models/City'
 import { Strategy } from '../models/Strategy'
 import { EmptyView } from '../components/EmptyView'
-import { AmapService } from '../services/AmapService'
 
 /**
  * 搜索页面
@@ -27,18 +26,18 @@ struct SearchPage {
 
     try {
       const keyword = this.searchText.trim()
-      // 1. 先用高德API搜索城市POI
-      let pois = await AmapService.searchPOI(keyword, '', '100000')
-      pois.forEach(poi => {
-        const cityObj = new City(poi.id || '', poi.name || '', '', poi.address || '')
+      // 1. 本地城市搜索
+      const cities = await RdbUtil.searchCities(keyword)
+      cities.forEach((city: City) => {
         this.searchResults.push({
           type: 'city',
-          title: cityObj.cityName,
-          subtitle: cityObj.cityIntro || '',
-          data: cityObj
+          title: city.cityName,
+          subtitle: city.cityIntro || '',
+          data: city
         })
       })
-      // 2. 省份和攻略仍用本地
+
+      // 2. 省份和攻略本地搜索
       const provinces = await RdbUtil.queryAllProvinces()
       provinces.forEach((p: Province) => {
         if (p.provinceName.includes(keyword)) {

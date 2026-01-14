@@ -503,10 +503,24 @@ export class RdbUtil {
     }
 
     try {
+      console.info('RdbUtil.insertStrategy: 准备插入攻略')
+      console.info('  标题:', title)
+      console.info('  城市ID:', cityId)
+      console.info('  用户ID:', userId)
+      
       const rowId = await this.rdbStore.insert('STRATEGY', valueBucket)
-      return rowId > 0 ? strategyId : ''
+      
+      console.info('RdbUtil.insertStrategy: 插入结果 rowId =', rowId)
+      
+      if (rowId > 0) {
+        console.info('✅ 攻略插入成功! strategyId =', strategyId)
+        return strategyId
+      } else {
+        console.error('❌ 攻略插入失败: rowId <= 0')
+        return ''
+      }
     } catch (err) {
-      console.error('插入攻略失败:', err)
+      console.error('❌ 插入攻略异常:', err)
       return ''
     }
   }
@@ -529,12 +543,17 @@ export class RdbUtil {
     const strategies: Strategy[] = []
 
     try {
+      console.info('RdbUtil.queryStrategiesByCityId: 查询参数 cityId =', cityId)
       const resultSet = await this.rdbStore.querySql(sql, [cityId])
+      console.info('RdbUtil.queryStrategiesByCityId: 结果集行数 =', resultSet.rowCount)
+      
       while (resultSet.goToNextRow()) {
         const strategy = Strategy.fromResultSet(resultSet)
+        console.info('  查询到攻略:', strategy.title, ', cityId:', strategy.cityId)
         strategies.push(strategy)
       }
       resultSet.close()
+      console.info('RdbUtil.queryStrategiesByCityId: 返回攻略数 =', strategies.length)
       return strategies
     } catch (err) {
       console.error('查询攻略失败:', err)
@@ -821,12 +840,17 @@ export class RdbUtil {
     const photos: Photo[] = []
 
     try {
+      console.info('RdbUtil.queryPhotosByCityId: 查询参数 cityId =', cityId)
       const resultSet = await this.rdbStore.querySql(sql, [cityId])
+      console.info('RdbUtil.queryPhotosByCityId: 结果集行数 =', resultSet.rowCount)
+      
       while (resultSet.goToNextRow()) {
         const photo = Photo.fromResultSet(resultSet)
+        console.info('  查询到照片:', photo.description, ', cityId:', photo.cityId)
         photos.push(photo)
       }
       resultSet.close()
+      console.info('RdbUtil.queryPhotosByCityId: 返回照片数 =', photos.length)
       return photos
     } catch (err) {
       console.error('查询图片失败:', err)
@@ -1240,6 +1264,102 @@ export class RdbUtil {
     } catch (err) {
       console.error('查询所有攻略失败:', err)
       return []
+    }
+  }
+
+  /**
+   * 诊断工具：检查数据库中所有数据的统计信息
+   */
+  async diagnoseDatabase(): Promise<void> {
+    if (!this.rdbStore) {
+      console.error('数据库未初始化')
+      return
+    }
+
+    try {
+      console.info('========== 数据库诊断开始 ==========')
+      
+      // 统计用户
+      const usersSql = 'SELECT COUNT(*) as count FROM USER'
+      const usersResult = await this.rdbStore.querySql(usersSql, [])
+      usersResult.goToFirstRow()
+      const userCount = usersResult.getLong(0)
+      usersResult.close()
+      console.info('👥 用户总数:', userCount)
+      
+      // 统计省份
+      const provincesSql = 'SELECT COUNT(*) as count FROM PROVINCE'
+      const provincesResult = await this.rdbStore.querySql(provincesSql, [])
+      provincesResult.goToFirstRow()
+      const provinceCount = provincesResult.getLong(0)
+      provincesResult.close()
+      console.info('🗺️ 省份总数:', provinceCount)
+      
+      // 统计城市
+      const citiesSql = 'SELECT COUNT(*) as count FROM CITY'
+      const citiesResult = await this.rdbStore.querySql(citiesSql, [])
+      citiesResult.goToFirstRow()
+      const cityCount = citiesResult.getLong(0)
+      citiesResult.close()
+      console.info('🏙️ 城市总数:', cityCount)
+      
+      // 统计攻略
+      const strategiesSql = 'SELECT COUNT(*) as count FROM STRATEGY'
+      const strategiesResult = await this.rdbStore.querySql(strategiesSql, [])
+      strategiesResult.goToFirstRow()
+      const strategyCount = strategiesResult.getLong(0)
+      strategiesResult.close()
+      console.info('📝 攻略总数:', strategyCount)
+      
+      // 按城市统计攻略
+      const strategyByCitySql = `
+        SELECT c.cityName, c.cityId, COUNT(s.strategyId) as count 
+        FROM CITY c 
+        LEFT JOIN STRATEGY s ON c.cityId = s.cityId 
+        GROUP BY c.cityId, c.cityName
+        HAVING COUNT(s.strategyId) > 0
+        ORDER BY count DESC
+      `
+      const strategyByCityResult = await this.rdbStore.querySql(strategyByCitySql, [])
+      console.info('📊 各城市攻略统计:')
+      while (strategyByCityResult.goToNextRow()) {
+        const cityName = strategyByCityResult.getString(0)
+        const cityId = strategyByCityResult.getString(1)
+        const count = strategyByCityResult.getLong(2)
+        console.info(`   ${cityName} (${cityId}): ${count}条`)
+      }
+      strategyByCityResult.close()
+      
+      // 统计照片
+      const photosSql = 'SELECT COUNT(*) as count FROM PHOTO'
+      const photosResult = await this.rdbStore.querySql(photosSql, [])
+      photosResult.goToFirstRow()
+      const photoCount = photosResult.getLong(0)
+      photosResult.close()
+      console.info('📷 照片总数:', photoCount)
+      
+      // 按城市统计照片
+      const photoByCitySql = `
+        SELECT c.cityName, c.cityId, COUNT(p.photoId) as count 
+        FROM CITY c 
+        LEFT JOIN PHOTO p ON c.cityId = p.cityId 
+        GROUP BY c.cityId, c.cityName
+        HAVING COUNT(p.photoId) > 0
+        ORDER BY count DESC
+      `
+      const photoByCityResult = await this.rdbStore.querySql(photoByCitySql, [])
+      console.info('📊 各城市照片统计:')
+      while (photoByCityResult.goToNextRow()) {
+        const cityName = photoByCityResult.getString(0)
+        const cityId = photoByCityResult.getString(1)
+        const count = photoByCityResult.getLong(2)
+        console.info(`   ${cityName} (${cityId}): ${count}张`)
+      }
+      photoByCityResult.close()
+      
+      console.info('========== 数据库诊断完成 ==========')
+    } catch (err) {
+      console.error('数据库诊断失败:', err)
     }
   }
 }

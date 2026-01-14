@@ -3,7 +3,6 @@ import RdbUtil from '../utils/RdbUtil'
 import { City } from '../models/City'
 import { EmptyView } from '../components/EmptyView'
 import { LoadingView } from '../components/LoadingView'
-import { AmapService } from '../services/AmapService'
 
 /**
  * 城市列表页
@@ -29,17 +28,6 @@ struct CityListPage {
 
   async loadCities() {
     try {
-      // 优先用高德API获取城市列表
-      const cityName = this.provinceName.replace('省', '').replace('市', '')
-      let pois = await AmapService.searchPOI(cityName, '', '100000') // 100000为住宿/城市类别
-      if (pois && pois.length > 0) {
-        // 用高德POI组装 City 实例（确保符合 City 类型）
-        this.cityList = pois.map(poi => new City(poi.id || '', poi.name || '', this.provinceId || '', poi.address || ''))
-        this.filteredList = this.cityList
-        this.isLoading = false
-        return
-      }
-      // 若高德无数据则降级用本地
       this.cityList = await RdbUtil.queryCitiesByProvinceId(this.provinceId)
       this.filteredList = this.cityList
       this.isLoading = false

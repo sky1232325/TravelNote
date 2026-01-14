@@ -5,10 +5,10 @@ export class ApiConfig {
   // 高德地图API Key
   // 请在这里替换为您自己的API Key
   // 获取地址：https://console.amap.com/dev/key/app
-  static readonly AMAP_KEY = '56351de19ee3d16d9587a1b23867076a';
+  static readonly AMAP_KEY = ''; // 请配置您的高德API Key
   
-  // MiMo AI API Key（已配置）
-  static readonly MIMO_API_KEY = 'sk-AaG0cjjhvqB2F4Eb4MuVwobKOkjCABU0rW4DKNt91z3M4vZO';
+  // MiMo AI API Key
+  static readonly MIMO_API_KEY = ''; // 请配置您的MiMo AI API Key
   
   // 缓存配置
   static readonly CACHE_DURATION_DAYS = 3;  // 缓存保留天数

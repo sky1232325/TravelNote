@@ -2,6 +2,8 @@ import router from '@ohos.router'
 import promptAction from '@ohos.promptAction'
 import PreferencesUtil from '../utils/PreferencesUtil'
 import { CommonDialog } from '../components/CommonDialog'
+import { clearDemoDataFlag } from '../utils/DemoDataSeeder'
+import RdbUtil from '../utils/RdbUtil'
 
 /**
  * 设置页
@@ -56,6 +58,40 @@ struct SettingsPage {
       autoCancel: true
     })
     this.dialogController.open()
+  }
+
+  // 重新加载演示数据
+  async reloadDemoData() {
+    this.dialogController = new CustomDialogController({
+      builder: CommonDialog({
+        title: '重新加载演示数据',
+        message: '这将清除演示数据标志，应用重启后会重新加载演示数据。\n\n确定继续吗？',
+        showCancel: true,
+        onConfirm: async () => {
+          try {
+            await clearDemoDataFlag()
+            promptAction.showToast({ message: '已清除标志，请重启应用', duration: 3000 })
+          } catch (err) {
+            console.error('清除标志失败:', err)
+            promptAction.showToast({ message: '操作失败' })
+          }
+        }
+      }),
+      autoCancel: true
+    })
+    this.dialogController.open()
+  }
+
+  // 数据库诊断
+  async diagnoseDatabase() {
+    try {
+      promptAction.showToast({ message: '开始诊断，请查看日志', duration: 2000 })
+      await RdbUtil.diagnoseDatabase()
+      promptAction.showToast({ message: '诊断完成，请查看日志', duration: 2000 })
+    } catch (err) {
+      console.error('诊断失败:', err)
+      promptAction.showToast({ message: '诊断失败' })
+    }
   }
 
   build() {
@@ -243,6 +279,44 @@ struct SettingsPage {
             .backgroundColor(Color.White)
             .onClick(() => {
               promptAction.showToast({ message: 'TravelNote v1.0.0' })
+            })
+
+            Row() {
+              Text('� 数据库诊断')
+                .fontSize(16)
+                .fontColor('#4CAF50')
+
+              Blank()
+
+              Text('→').fontSize(20)
+                .width(20)
+                .height(20)
+            }
+            .width('100%')
+            .height(56)
+            .padding({ left: 16, right: 16 })
+            .backgroundColor(Color.White)
+            .onClick(() => {
+              this.diagnoseDatabase()
+            })
+
+            Row() {
+              Text('�🔧 重新加载演示数据')
+                .fontSize(16)
+                .fontColor('#FF6B35')
+
+              Blank()
+
+              Text('→').fontSize(20)
+                .width(20)
+                .height(20)
+            }
+            .width('100%')
+            .height(56)
+            .padding({ left: 16, right: 16 })
+            .backgroundColor(Color.White)
+            .onClick(() => {
+              this.reloadDemoData()
             })
           }
 

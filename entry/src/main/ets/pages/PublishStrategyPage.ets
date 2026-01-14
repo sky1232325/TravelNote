@@ -26,9 +26,43 @@ struct PublishStrategyPage {
   @State provinces: Province[] = []
   @State cities: City[] = []
   @State isPublishing: boolean = false
+  @State currentUserId: string = ''
 
   async aboutToAppear() {
+    // 先检查登录状态
+    let loginState = await PreferencesUtil.getLoginState()
+    this.currentUserId = loginState.userId
+
+    // 如果没有登录，尝试使用演示账户自动登录
+    if (!this.currentUserId) {
+      await this.autoLoginDemoUser()
+      loginState = await PreferencesUtil.getLoginState()
+      this.currentUserId = loginState.userId
+    }
+
+    // 如果仍然没有登录，提示用户
+    if (!this.currentUserId) {
+      promptAction.showToast({ message: '请先登录或创建账户', duration: 2000 })
+      setTimeout(() => {
+        router.back()
+      }, 1000)
+      return
+    }
+
     await this.loadProvinces()
+  }
+
+  async autoLoginDemoUser() {
+    try {
+      // 尝试使用第一个演示账户登录
+      const user = await RdbUtil.validateLogin('travel_editor', 'Travel#2024')
+      if (user) {
+        await PreferencesUtil.saveLoginState(user.userId, user.username)
+        console.info('自动登录演示账户成功:', user.username)
+      }
+    } catch (err) {
+      console.error('自动登录失败:', err)
+    }
   }
 
   async loadProvinces() {
@@ -66,14 +100,26 @@ struct PublishStrategyPage {
 
     try {
       // 获取当前用户ID
-      const loginState = await PreferencesUtil.getLoginState()
+      let loginState = await PreferencesUtil.getLoginState()
+      if (!loginState.userId) {
+        // 重新尝试自动登录
+        await this.autoLoginDemoUser()
+        loginState = await PreferencesUtil.getLoginState()
+      }
+
       if (!loginState.userId) {
         promptAction.showToast({ message: '请先登录', duration: 2000 })
         this.isPublishing = false
+        router.back()
         return
       }
 
       // 插入攻略
+      console.info('PublishStrategyPage: 开始发布攻略')
+      console.info('  标题:', this.title.trim())
+      console.info('  城市ID:', this.selectedCityId)
+      console.info('  用户ID:', loginState.userId)
+      
       const strategyId = await RdbUtil.insertStrategy(
         this.title.trim(),
         this.content.trim(),
@@ -82,11 +128,15 @@ struct PublishStrategyPage {
       )
 
       if (strategyId) {
+        console.info('✅ PublishStrategyPage: 发布成功! strategyId =', strategyId)
         promptAction.showToast({ message: '发布成功！', duration: 2000 })
+        
+        // 延迟返回，确保数据已写入数据库
         setTimeout(() => {
           router.back()
-        }, 500)
+        }, 800)
       } else {
+        console.error('❌ PublishStrategyPage: 发布失败')
         promptAction.showToast({ message: '发布失败，请重试', duration: 2000 })
       }
     } catch (err) {

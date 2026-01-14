@@ -14,9 +14,9 @@ export default class EntryAbility extends UIAbility {
     }
     
     // 配置AI服务API Key（可选）
-    // 如需使用完整的MiMo AI功能，请在这里配置您的API Key
+    // 如需使用完整的MiMo AI功能，请在ApiConfig.ets中配置您的API Key
     // 获取API Key: https://api.xiaomimimo.com
-    AIService.configure('sk-cmkg627ssz3ywqpxer2co1yryx9u18tt2uw5uvd7bvzl2cya');
+    // AIService.configure('YOUR_API_KEY_HERE');
     
     hilog.info(DOMAIN, 'testTag', '%{public}s', 'Ability onCreate');
   }

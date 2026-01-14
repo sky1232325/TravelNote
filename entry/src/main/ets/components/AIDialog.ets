@@ -42,6 +42,11 @@ export struct AIDialog {
   // CustomDialog 组件必须包含名为 controller 的属性，类型为 CustomDialogController
   controller?: CustomDialogController;
   private scroller: Scroller = new Scroller();
+  private quickPrompts: string[] = ['推荐三天行程', '生成城市攻略', '帮我做日程表', '优化这段文案', '找周边好吃的'];
+  private readonly accent: string = '#FF6B35';
+  private readonly surface: string = '#0F172A';
+  private readonly bubbleUser: string = '#1F2937';
+  private readonly bubbleAI: string = '#162033';
 
   aboutToAppear(): void {
     // 初始化欢迎消息
@@ -246,125 +251,176 @@ export struct AIDialog {
 
   build() {
     Column() {
-      // 标题栏
-      Row() {
-        Text('🤖 MiMo旅游助手')
-          .fontSize(18)
-          .fontWeight(FontWeight.Bold)
-          .fontColor('#333333')
+      // 顶部英雄区
+      Column() {
+        Row() {
+          Column() {
+            Text('MiMo 旅行对话')
+              .fontSize(20)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(Color.White)
+            Text('智能行程 · 攻略生成 · 行动助手')
+              .fontSize(12)
+              .fontColor('rgba(255,255,255,0.72)')
+              .margin({ top: 6 })
+          }
           .layoutWeight(1)
 
-        Button({ type: ButtonType.Circle }) {
-          Text('×')
-            .fontSize(24)
-            .fontColor('#666666')
+          Button({ type: ButtonType.Circle }) {
+            Text('×')
+              .fontSize(22)
+              .fontColor('#E2E8F0')
+          }
+          .width(36)
+          .height(36)
+          .backgroundColor('rgba(255,255,255,0.08)')
+          .borderRadius(18)
+          .onClick(() => this.onClose())
         }
-        .width(32)
-        .height(32)
-        .backgroundColor('#F5F5F5')
-        .onClick(() => this.onClose())
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        Row({ space: 8 }) {
+          Text('在线')
+            .fontSize(12)
+            .fontColor(this.accent)
+            .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+            .backgroundColor('rgba(255,107,53,0.12)')
+            .borderRadius(16)
+          Text('支持自动执行、草稿生成、行程规划')
+            .fontSize(12)
+            .fontColor('rgba(255,255,255,0.7)')
+        }
+        .margin({ top: 14 })
       }
       .width('100%')
-      .padding({ left: 16, right: 16, top: 12, bottom: 12 })
-      .backgroundColor(Color.White)
+      .padding({ left: 18, right: 18, top: 18, bottom: 16 })
+      .backgroundColor(this.surface)
+      .borderRadius({ topLeft: 16, topRight: 16 })
 
-      Divider().color('#E0E0E0').strokeWidth(1)
-
+      // 快捷提示
+      if (this.quickPrompts.length > 0) {
+        Scroll() {
+          Row({ space: 10 }) {
+            ForEach(this.quickPrompts, (prompt: string) => {
+              Button(prompt)
+                .fontSize(12)
+                .fontColor('#E2E8F0')
+                .backgroundColor('rgba(255,255,255,0.06)')
+                .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+                .borderRadius(18)
+                .onClick(() => {
+                  this.currentQuestion = prompt;
+                  this.sendQuestion();
+                })
+            })
+          }
+        }
+        .scrollBar(BarState.Off)
+        .width('100%')
+        .padding({ left: 18, right: 18, top: 10, bottom: 6 })
+        .backgroundColor(this.surface)
+      }
       // 对话区域
       List({ scroller: this.scroller }) {
         ForEach(this.conversationHistory, (item: ConversationItem) => {
           ListItem() {
-            if (item.type === 'question') {
-              // 用户消息（右侧，蓝色气泡）
-              Row() {
-                Text(item.content)
-                  .fontSize(15)
-                  .fontColor(Color.White)
-                  .backgroundColor('#007AFF')
-                  .padding({ left: 12, right: 12, top: 10, bottom: 10 })
-                  .borderRadius(12)
-                  .maxLines(999)
-                  .textOverflow({ overflow: TextOverflow.Clip })
-                  .constraintSize({ maxWidth: '75%' })
-              }
-              .width('100%')
-              .padding({ left: 16, right: 16, top: 6, bottom: 6 })
-              .justifyContent(FlexAlign.End)
-            } else if (item.type === 'action') {
-              // 操作确认卡片
+            if (item.type === 'action') {
               Column() {
-                Column() {
-                  Text(item.content)
-                    .fontSize(14)
-                    .fontColor('#333333')
-                    .margin({ bottom: 12 })
-
+                Row() {
+                  Text('🎯 操作确认')
+                    .fontSize(13)
+                    .fontColor(this.accent)
+                    .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+                    .backgroundColor('rgba(255,107,53,0.12)')
+                    .borderRadius(12)
                   if (item.action) {
                     Text(item.action.description)
-                      .fontSize(15)
-                      .fontWeight(FontWeight.Bold)
-                      .fontColor('#007AFF')
-                      .margin({ bottom: 12 })
-
-                    Row({ space: 12 }) {
-                      Button('取消')
-                        .fontSize(14)
-                        .fontColor('#666666')
-                        .backgroundColor('#F0F0F0')
-                        .height(36)
-                        .layoutWeight(1)
-                        .onClick(() => this.cancelAction())
-
-                      Button('确认执行')
-                        .fontSize(14)
-                        .fontColor(Color.White)
-                        .backgroundColor('#007AFF')
-                        .height(36)
-                        .layoutWeight(1)
-                        .onClick(() => this.confirmAction(item.action!))
-                    }
-                    .width('100%')
+                      .fontSize(14)
+                      .fontColor('#E2E8F0')
+                      .layoutWeight(1)
+                      .margin({ left: 10 })
                   }
                 }
-                .width('100%')
-                .padding(12)
-                .backgroundColor('#FFF9E6')
-                .borderRadius(12)
-                .border({ width: 1, color: '#FFD700' })
+                .alignItems(VerticalAlign.Center)
+
+                Row({ space: 12 }) {
+                  Button('取消')
+                    .fontSize(14)
+                    .fontColor('#E2E8F0')
+                    .backgroundColor('rgba(255,255,255,0.06)')
+                    .height(38)
+                    .layoutWeight(1)
+                    .onClick(() => this.cancelAction())
+
+                  if (item.action) {
+                    Button('确认执行')
+                      .fontSize(14)
+                      .fontColor(Color.White)
+                      .backgroundColor(this.accent)
+                      .height(38)
+                      .layoutWeight(1)
+                      .onClick(() => this.confirmAction(item.action!))
+                  }
+                }
+                .margin({ top: 12 })
               }
               .width('100%')
-              .padding({ left: 16, right: 16, top: 6, bottom: 6 })
+              .padding(14)
+              .backgroundColor('#111827')
+              .borderRadius(12)
             } else if (item.type === 'system') {
-              // 系统消息（居中显示）
               Row() {
                 Text(item.content)
-                  .fontSize(14)
-                  .fontColor('#666666')
-                  .backgroundColor('#F5F5F5')
+                  .fontSize(13)
+                  .fontColor('#9CA3AF')
+                  .backgroundColor('rgba(255,255,255,0.06)')
                   .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-                  .borderRadius(8)
+                  .borderRadius(10)
                   .maxLines(999)
                   .textAlign(TextAlign.Center)
+                  .constraintSize({ maxWidth: '82%' })
               }
               .width('100%')
               .padding({ left: 16, right: 16, top: 6, bottom: 6 })
               .justifyContent(FlexAlign.Center)
             } else {
-              // AI消息（左侧，灰色气泡）
               Row() {
-                Text(item.content)
-                  .fontSize(15)
-                  .fontColor('#333333')
-                  .backgroundColor('#F0F0F0')
-                  .padding({ left: 12, right: 12, top: 10, bottom: 10 })
-                  .borderRadius(12)
-                  .maxLines(999)
-                  .textOverflow({ overflow: TextOverflow.Clip })
-                  .constraintSize({ maxWidth: '75%' })
+                if (item.type !== 'question') {
+                  Text('🤖')
+                    .fontSize(16)
+                    .margin({ right: 8 })
+                }
+
+                Column() {
+                  Text(item.type === 'question' ? '你' : 'MiMo')
+                    .fontSize(11)
+                    .fontColor('rgba(255,255,255,0.65)')
+                    .margin({ bottom: 4 })
+                    .textAlign(item.type === 'question' ? TextAlign.End : TextAlign.Start)
+
+                  Text(item.content)
+                    .fontSize(15)
+                    .fontColor('#E5E7EB')
+                    .backgroundColor(item.type === 'question' ? this.bubbleUser : this.bubbleAI)
+                    .padding({ left: 14, right: 14, top: 10, bottom: 10 })
+                    .borderRadius(14)
+                    .maxLines(999)
+                    .textOverflow({ overflow: TextOverflow.Clip })
+                    .constraintSize({ maxWidth: '78%' })
+                }
+                .alignItems(item.type === 'question' ? HorizontalAlign.End : HorizontalAlign.Start)
+                .layoutWeight(1)
+
+                if (item.type === 'question') {
+                  Text('🧭')
+                    .fontSize(14)
+                    .margin({ left: 8 })
+                }
               }
               .width('100%')
-              .padding({ left: 16, right: 16, top: 6, bottom: 6 })
-              .justifyContent(FlexAlign.Start)
+              .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+              .justifyContent(item.type === 'question' ? FlexAlign.End : FlexAlign.Start)
             }
           }
         }, (item: ConversationItem) => item.id)
@@ -373,7 +429,7 @@ export struct AIDialog {
       .width('100%')
       .scrollBar(BarState.Auto)
       .edgeEffect(EdgeEffect.Spring)
-      .backgroundColor('#FAFAFA')
+      .backgroundColor('#0B1220')
 
       // 加载指示器
       if (this.loading) {
@@ -381,58 +437,56 @@ export struct AIDialog {
           LoadingProgress()
             .width(24)
             .height(24)
-            .color('#007AFF')
-          Text('AI正在思考中...')
+            .color(this.accent)
+          Text('AI 正在思考...')
             .fontSize(14)
-            .fontColor('#666666')
+            .fontColor('#E5E7EB')
             .margin({ left: 8 })
         }
         .padding({ left: 16, top: 8, bottom: 8 })
         .width('100%')
         .justifyContent(FlexAlign.Start)
-        .backgroundColor('#FAFAFA')
+        .backgroundColor('#0B1220')
       }
 
-      Divider().color('#E0E0E0').strokeWidth(1)
-
-      // 输入区域 - 固定在底部
+      // 输入区域
       Column() {
-        // 功能按钮行
         Row({ space: 8 }) {
           Button('清空对话')
             .fontSize(13)
-            .fontColor('#666666')
-            .backgroundColor('#F0F0F0')
-            .height(32)
+            .fontColor('#E5E7EB')
+            .backgroundColor('rgba(255,255,255,0.06)')
+            .height(34)
             .padding({ left: 12, right: 12 })
             .onClick(() => this.clearConversation())
 
           Text(`${this.conversationHistory.length} 条消息`)
             .fontSize(12)
-            .fontColor('#999999')
+            .fontColor('#9CA3AF')
             .layoutWeight(1)
 
           if (this.loading) {
             Text('思考中')
               .fontSize(12)
-              .fontColor('#007AFF')
+              .fontColor(this.accent)
           }
         }
         .width('100%')
         .margin({ bottom: 8 })
-        .justifyContent(FlexAlign.Start)
 
         Row() {
           TextInput({
-            placeholder: '问问我关于旅游的问题...',
+            placeholder: '提问、要路线、让它执行动作...',
             text: this.currentQuestion
           })
             .layoutWeight(1)
-            .height(44)
+            .height(46)
             .fontSize(15)
             .padding({ left: 16, right: 16 })
             .borderRadius(22)
-            .backgroundColor('#F5F5F5')
+            .backgroundColor('rgba(255,255,255,0.06)')
+            .fontColor('#E5E7EB')
+            .placeholderColor('rgba(226,232,240,0.6)')
             .onChange((value: string) => this.onInputChange(value))
             .onSubmit(() => {
               if (!this.loading && this.currentQuestion.trim()) {
@@ -441,13 +495,14 @@ export struct AIDialog {
             })
 
           Button({ type: ButtonType.Circle }) {
-            Text('📤')
-              .fontSize(18)
+            Text('➤')
+              .fontSize(16)
+              .fontColor(Color.White)
           }
-          .width(44)
-          .height(44)
-          .margin({ left: 8 })
-          .backgroundColor(this.loading || !this.currentQuestion.trim() ? '#E0E0E0' : '#007AFF')
+          .width(46)
+          .height(46)
+          .margin({ left: 10 })
+          .backgroundColor(this.loading || !this.currentQuestion.trim() ? 'rgba(255,255,255,0.12)' : this.accent)
           .enabled(!this.loading && this.currentQuestion.trim().length > 0)
           .onClick(() => this.sendQuestion())
         }
@@ -455,13 +510,13 @@ export struct AIDialog {
         .alignItems(VerticalAlign.Center)
       }
       .width('100%')
-      .padding({ left: 16, right: 16, top: 12, bottom: 12 })
-      .backgroundColor(Color.White)
+      .padding({ left: 16, right: 16, top: 12, bottom: 14 })
+      .backgroundColor('#0B1220')
     }
     .width('100%')
-    .height('85%')
-    .backgroundColor(Color.White)
-    .borderRadius({ topLeft: 16, topRight: 16 })
+    .height('86%')
+    .backgroundColor('#0B1220')
+    .borderRadius({ topLeft: 18, topRight: 18 })
   }
 
   onInputChange(value: string): void {
